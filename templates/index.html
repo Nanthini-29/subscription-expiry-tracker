@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SubTrack - Subscription Tracker</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+
+<!-- =====================================================
+     NAVBAR
+===================================================== -->
+
+<nav class="navbar">
+
+    <div class="logo">
+        ◈ SubTrack
+    </div>
+
+    <div class="nav-actions">
+
+        <button
+            class="notification-btn"
+            onclick="enableNotifications()">
+
+            🔔 Notifications
+
+        </button>
+
+        <button
+            class="add-btn"
+            onclick="openForm()">
+
+            + Add Subscription
+
+        </button>
+
+    </div>
+
+</nav>
+
+
+<!-- =====================================================
+     MAIN DASHBOARD
+===================================================== -->
+
+<main class="dashboard">
+
+
+    <!-- HEADER -->
+
+    <section class="welcome">
+
+        <div>
+
+            <span class="welcome-label">
+                SUBSCRIPTION MANAGER
+            </span>
+
+            <h1>
+                Subscription Dashboard
+            </h1>
+
+            <p>
+                Track your subscriptions and never miss an expiry.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         SUMMARY CARDS
+    ================================================== -->
+
+    <section class="cards">
+
+
+        <!-- TOTAL -->
+
+        <div class="card total-card">
+
+            <div class="card-icon">
+                📦
+            </div>
+
+            <div class="card-title">
+                Total Subscriptions
+            </div>
+
+            <div class="number">
+                {{ total }}
+            </div>
+
+        </div>
+
+
+        <!-- ACTIVE -->
+
+        <div class="card active-card">
+
+            <div class="card-icon">
+                ✓
+            </div>
+
+            <div class="card-title">
+                Active
+            </div>
+
+            <div class="number active">
+                {{ active }}
+            </div>
+
+        </div>
+
+
+        <!-- EXPIRING -->
+
+        <div class="card warning-card">
+
+            <div class="card-icon">
+                ⏳
+            </div>
+
+            <div class="card-title">
+                Expiring Soon
+            </div>
+
+            <div class="number warning">
+                {{ expiring }}
+            </div>
+
+        </div>
+
+
+        <!-- EXPIRED -->
+
+        <div class="card expired-card">
+
+            <div class="card-icon">
+                !
+            </div>
+
+            <div class="card-title">
+                Expired
+            </div>
+
+            <div class="number expired">
+                {{ expired }}
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         NOTIFICATION ALERT
+    ================================================== -->
+
+    {% if expiring > 0 %}
+
+    <div class="notification-alert">
+
+        <div class="alert-icon">
+            🔔
+        </div>
+
+        <div>
+
+            <strong>
+                Expiry Reminder
+            </strong>
+
+            <p>
+                You have {{ expiring }}
+                subscription(s) expiring within 7 days.
+            </p>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- =================================================
+         SEARCH + FILTER
+    ================================================== -->
+
+    <section class="tools-section">
+
+        <div class="search-box">
+
+            <span>🔍</span>
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search subscriptions..."
+                onkeyup="filterSubscriptions()">
+
+        </div>
+
+
+        <select
+            id="categoryFilter"
+            onchange="filterSubscriptions()">
+
+            <option value="all">
+                All Categories
+            </option>
+
+            <option value="Entertainment">
+                Entertainment
+            </option>
+
+            <option value="Software">
+                Software
+            </option>
+
+            <option value="Cloud">
+                Cloud
+            </option>
+
+            <option value="Education">
+                Education
+            </option>
+
+            <option value="Other">
+                Other
+            </option>
+
+        </select>
+
+
+        <select
+            id="statusFilter"
+            onchange="filterSubscriptions()">
+
+            <option value="all">
+                All Status
+            </option>
+
+            <option value="Active">
+                Active
+            </option>
+
+            <option value="Expiring Soon">
+                Expiring Soon
+            </option>
+
+            <option value="Expired">
+                Expired
+            </option>
+
+        </select>
+
+    </section>
+
+
+    <!-- =================================================
+         UPCOMING EXPIRIES
+    ================================================== -->
+
+    <section class="subscription-section">
+
+
+        <div class="section-header">
+
+            <div>
+
+                <span class="section-label">
+                    TRACKING
+                </span>
+
+                <h2>
+                    Your Subscriptions
+                </h2>
+
+                <p>
+                    Manage your active and expired subscriptions.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- SUBSCRIPTIONS -->
+
+        <div
+            class="subscription-list"
+            id="subscriptionList">
+
+
+            {% if subscriptions %}
+
+                {% for subscription in subscriptions %}
+
+                <div
+                    class="subscription-item"
+                    data-name="{{ subscription.name|lower }}"
+                    data-category="{{ subscription.category }}"
+                    data-status="{{ subscription.status }}">
+
+
+                    <!-- NAME -->
+
+                    <div class="subscription-info">
+
+                        <div class="subscription-logo">
+                            {{ subscription.name[0]|upper }}
+                        </div>
+
+                        <div>
+
+                            <h3>
+                                {{ subscription.name }}
+                            </h3>
+
+                            <p>
+                                {{ subscription.category }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- AMOUNT -->
+
+                    <div class="subscription-price">
+
+                        <strong>
+                            ₹{{ subscription.amount }}
+                        </strong>
+
+                        <span>
+                            {{ subscription.frequency }}
+                        </span>
+
+                    </div>
+
+
+                    <!-- EXPIRY -->
+
+                    <div class="subscription-expiry">
+
+                        <span>
+                            Expiry Date
+                        </span>
+
+                        <strong>
+                            {{ subscription.expiry_date }}
+                        </strong>
+
+                        {% if subscription.days_left < 0 %}
+
+                        <small class="days expired-text">
+                            Expired
+                        </small>
+
+                        {% elif subscription.days_left == 0 %}
+
+                        <small class="days warning-text">
+                            Expires today
+                        </small>
+
+                        {% elif subscription.days_left <= 7 %}
+
+                        <small class="days warning-text">
+                            {{ subscription.days_left }} days left
+                        </small>
+
+                        {% else %}
+
+                        <small class="days active-text">
+                            {{ subscription.days_left }} days left
+                        </small>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- STATUS -->
+
+                    <div>
+
+                        {% if subscription.status == "Active" %}
+
+                        <span class="status active-status">
+                            ● Active
+                        </span>
+
+                        {% elif subscription.status == "Expiring Soon" %}
+
+                        <span class="status warning-status">
+                            ● Expiring Soon
+                        </span>
+
+                        {% else %}
+
+                        <span class="status expired-status">
+                            ● Expired
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- DELETE -->
+
+                    <div class="subscription-actions">
+
+                        <a
+                            href="/delete/{{ subscription.id }}"
+                            class="delete-btn"
+                            onclick="return confirm('Are you sure you want to delete this subscription?');">
+
+                            🗑
+
+                        </a>
+
+                    </div>
+
+
+                </div>
+
+                {% endfor %}
+
+
+            {% else %}
+
+
+                <!-- EMPTY STATE -->
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">
+                        📅
+                    </div>
+
+                    <h3>
+                        No subscriptions yet
+                    </h3>
+
+                    <p>
+                        Add your first subscription to start
+                        tracking expiry dates.
+                    </p>
+
+                    <button
+                        class="primary-btn"
+                        onclick="openForm()">
+
+                        + Add Your First Subscription
+
+                    </button>
+
+                </div>
+
+
+            {% endif %}
+
+
+        </div>
+
+
+        <!-- NO SEARCH RESULTS -->
+
+        <div
+            id="noResults"
+            class="no-results"
+            style="display:none;">
+
+            🔍
+
+            <h3>
+                No subscriptions found
+            </h3>
+
+            <p>
+                Try another search or filter.
+            </p>
+
+        </div>
+
+
+    </section>
+
+</main>
+
+
+<!-- =====================================================
+     ADD SUBSCRIPTION MODAL
+===================================================== -->
+
+<div
+    id="subscriptionModal"
+    class="modal">
+
+
+    <div class="modal-content">
+
+
+        <!-- HEADER -->
+
+        <div class="modal-header">
+
+            <div>
+
+                <span class="section-label">
+                    NEW SUBSCRIPTION
+                </span>
+
+                <h2>
+                    Add Subscription
+                </h2>
+
+            </div>
+
+            <button
+                type="button"
+                class="close"
+                onclick="closeForm()">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <!-- FORM -->
+
+        <form
+            action="/add"
+            method="POST">
+
+
+            <label for="name">
+                Subscription Name
+            </label>
+
+            <input
+                type="text"
+                id="name"
+                name="name"
+                placeholder="Example: Netflix"
+                required>
+
+
+            <label for="category">
+                Category
+            </label>
+
+            <select
+                id="category"
+                name="category"
+                required>
+
+                <option value="">
+                    Select Category
+                </option>
+
+                <option value="Entertainment">
+                    Entertainment
+                </option>
+
+                <option value="Software">
+                    Software
+                </option>
+
+                <option value="Cloud">
+                    Cloud
+                </option>
+
+                <option value="Education">
+                    Education
+                </option>
+
+                <option value="Other">
+                    Other
+                </option>
+
+            </select>
+
+
+            <label for="start_date">
+                Start Date
+            </label>
+
+            <input
+                type="date"
+                id="start_date"
+                name="start_date"
+                required>
+
+
+            <label for="expiry_date">
+                Expiry Date
+            </label>
+
+            <input
+                type="date"
+                id="expiry_date"
+                name="expiry_date"
+                required>
+
+
+            <label for="amount">
+                Amount
+            </label>
+
+            <input
+                type="number"
+                id="amount"
+                name="amount"
+                placeholder="Example: 649"
+                min="0"
+                step="0.01"
+                required>
+
+
+            <label for="frequency">
+                Payment Frequency
+            </label>
+
+            <select
+                id="frequency"
+                name="frequency"
+                required>
+
+                <option value="">
+                    Select Frequency
+                </option>
+
+                <option value="Monthly">
+                    Monthly
+                </option>
+
+                <option value="Yearly">
+                    Yearly
+                </option>
+
+                <option value="One Time">
+                    One Time
+                </option>
+
+            </select>
+
+
+            <label for="notes">
+                Notes
+            </label>
+
+            <textarea
+                id="notes"
+                name="notes"
+                placeholder="Optional notes"></textarea>
+
+
+            <button
+                type="submit"
+                class="save-btn">
+
+                Save Subscription →
+
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+
+</html>
