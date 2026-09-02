@@ -2,45 +2,31 @@ pipeline {
     agent any
 
     stages {
-
         stage('Checkout') {
             steps {
-                echo 'Checking out Subscription Tracker project'
-            }
-        }
-
-        stage('Install Dependencies') {
-            steps {
-                bat 'python -m pip install -r requirements.txt'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Testing Subscription Tracker'
+                echo 'Code checkout successful'
             }
         }
 
         stage('Build') {
             steps {
-                echo 'Building Subscription Tracker'
+                echo 'Build stage'
             }
         }
 
-        stage('Deploy') {
+        stage('Test') {
             steps {
-                echo 'Subscription Tracker deployment completed'
+                echo 'Test stage'
             }
         }
     }
 
     post {
         success {
-            echo 'Subscription Tracker Pipeline SUCCESS'
+            echo 'Pipeline completed successfully!'
         }
-
         failure {
-            echo 'Subscription Tracker Pipeline FAILED'
+            echo 'Pipeline failed!'
         }
     }
 }
