@@ -1,34 +1,25 @@
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, url_for, jsonify
 import sqlite3
-import os
-from datetime import datetime
+from datetime import datetime, date
 
 app = Flask(__name__)
 
-# Database location
-DATABASE = os.path.join("instance", "subscriptions.db")
+DATABASE = "subscriptions.db"
 
 
-# --------------------------------------------------
-# DATABASE CONNECTION
-# --------------------------------------------------
+# =========================================================
+# DATABASE
+# =========================================================
 
-def get_db_connection():
-    os.makedirs("instance", exist_ok=True)
-
+def get_db():
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
-
     return conn
 
 
-# --------------------------------------------------
-# CREATE DATABASE TABLE
-# --------------------------------------------------
-
 def init_db():
 
-    conn = get_db_connection()
+    conn = get_db()
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS subscriptions (
@@ -47,18 +38,14 @@ def init_db():
     conn.close()
 
 
-# --------------------------------------------------
+# =========================================================
 # CALCULATE STATUS
-# --------------------------------------------------
+# =========================================================
 
 def get_status(expiry_date):
 
-    today = datetime.today().date()
-
-    expiry = datetime.strptime(
-        expiry_date,
-        "%Y-%m-%d"
-    ).date()
+    today = date.today()
+    expiry = datetime.strptime(expiry_date, "%Y-%m-%d").date()
 
     days_left = (expiry - today).days
 
@@ -72,14 +59,14 @@ def get_status(expiry_date):
         return "Active", days_left
 
 
-# --------------------------------------------------
+# =========================================================
 # DASHBOARD
-# --------------------------------------------------
+# =========================================================
 
 @app.route("/")
-def home():
+def dashboard():
 
-    conn = get_db_connection()
+    conn = get_db()
 
     subscriptions = conn.execute(
         "SELECT * FROM subscriptions ORDER BY expiry_date ASC"
@@ -87,11 +74,12 @@ def home():
 
     conn.close()
 
-    subscription_list = []
-
+    total = len(subscriptions)
     active = 0
     expiring = 0
     expired = 0
+
+    subscription_list = []
 
     for subscription in subscriptions:
 
@@ -121,8 +109,6 @@ def home():
             "days_left": days_left
         })
 
-    total = len(subscription_list)
-
     return render_template(
         "index.html",
         subscriptions=subscription_list,
@@ -133,9 +119,9 @@ def home():
     )
 
 
-# --------------------------------------------------
+# =========================================================
 # ADD SUBSCRIPTION
-# --------------------------------------------------
+# =========================================================
 
 @app.route("/add", methods=["POST"])
 def add_subscription():
@@ -148,7 +134,7 @@ def add_subscription():
     frequency = request.form["frequency"]
     notes = request.form.get("notes", "")
 
-    conn = get_db_connection()
+    conn = get_db()
 
     conn.execute("""
         INSERT INTO subscriptions
@@ -175,36 +161,82 @@ def add_subscription():
     conn.commit()
     conn.close()
 
-    return redirect("/")
+    return redirect(url_for("dashboard"))
 
 
-# --------------------------------------------------
+# =========================================================
 # DELETE SUBSCRIPTION
-# --------------------------------------------------
+# =========================================================
 
-@app.route("/delete/<int:id>")
-def delete_subscription(id):
+@app.route("/delete/<int:subscription_id>", methods=["POST"])
+def delete_subscription(subscription_id):
 
-    conn = get_db_connection()
+    conn = get_db()
 
     conn.execute(
         "DELETE FROM subscriptions WHERE id = ?",
-        (id,)
+        (subscription_id,)
     )
 
     conn.commit()
     conn.close()
 
-    return redirect("/")
+    return redirect(url_for("dashboard"))
 
 
-# --------------------------------------------------
-# RUN APPLICATION
-# --------------------------------------------------
+# =========================================================
+# NOTIFICATIONS API
+# =========================================================
+
+@app.route("/notifications")
+def notifications():
+
+    conn = get_db()
+
+    subscriptions = conn.execute(
+        "SELECT * FROM subscriptions"
+    ).fetchall()
+
+    conn.close()
+
+    notifications_list = []
+
+    for subscription in subscriptions:
+
+        status, days_left = get_status(
+            subscription["expiry_date"]
+        )
+
+        if status == "Expired":
+
+            notifications_list.append({
+                "name": subscription["name"],
+                "message": "Subscription has expired.",
+                "type": "expired"
+            })
+
+        elif status == "Expiring Soon":
+
+            notifications_list.append({
+                "name": subscription["name"],
+                "message": f"Expires in {days_left} day(s).",
+                "type": "warning"
+            })
+
+    return jsonify(notifications_list)
+
+
+# =========================================================
+# START APPLICATION
+# =========================================================
 
 if __name__ == "__main__":
 
     init_db()
 
-    app.run(debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )
 

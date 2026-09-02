@@ -1,12 +1,74 @@
-/* =====================================================
-   SUBTRACK JAVASCRIPT
-===================================================== */
+// =========================================================
+// SUBTRACK JAVASCRIPT
+// =========================================================
 
 
-document.addEventListener("DOMContentLoaded", function () {
+// ================= MODAL =================
+
+function openForm() {
+
+    const modal = document.getElementById("subscriptionModal");
+
+    if (modal) {
+
+        modal.style.display = "flex";
+
+        document.body.style.overflow = "hidden";
+
+    }
+}
+
+
+function closeForm() {
+
+    const modal = document.getElementById("subscriptionModal");
+
+    if (modal) {
+
+        modal.style.display = "none";
+
+        document.body.style.overflow = "auto";
+
+    }
+}
+
+
+// Close modal when clicking outside
+
+window.addEventListener("click", function(event) {
 
     const modal =
         document.getElementById("subscriptionModal");
+
+    if (event.target === modal) {
+
+        closeForm();
+
+    }
+
+});
+
+
+// Close modal using ESC
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+
+        closeForm();
+
+        closeNotifications();
+
+    }
+
+});
+
+
+// =========================================================
+// SEARCH + FILTER
+// =========================================================
+
+function filterSubscriptions() {
 
     const searchInput =
         document.getElementById("searchInput");
@@ -17,350 +79,221 @@ document.addEventListener("DOMContentLoaded", function () {
     const statusFilter =
         document.getElementById("statusFilter");
 
+    const items =
+        document.querySelectorAll(".subscription-item");
 
-    /* =================================================
-       OPEN MODAL
-    ================================================= */
+    const noResults =
+        document.getElementById("noResults");
 
-    window.openForm = function () {
 
-        if (modal) {
+    const searchText =
+        searchInput.value.toLowerCase().trim();
 
-            modal.style.display = "flex";
+    const category =
+        categoryFilter.value;
 
-            document.body.style.overflow = "hidden";
+    const status =
+        statusFilter.value;
+
+
+    let visibleCount = 0;
+
+
+    items.forEach(function(item) {
+
+        const name =
+            item.dataset.name;
+
+        const itemCategory =
+            item.dataset.category;
+
+        const itemStatus =
+            item.dataset.status;
+
+
+        const matchesSearch =
+            name.includes(searchText);
+
+        const matchesCategory =
+            category === "all" ||
+            itemCategory === category;
+
+        const matchesStatus =
+            status === "all" ||
+            itemStatus === status;
+
+
+        if (
+            matchesSearch &&
+            matchesCategory &&
+            matchesStatus
+        ) {
+
+            item.style.display = "grid";
+
+            visibleCount++;
+
+        } else {
+
+            item.style.display = "none";
 
         }
 
-    };
+    });
 
 
-    /* =================================================
-       CLOSE MODAL
-    ================================================= */
+    if (noResults) {
 
-    window.closeForm = function () {
+        if (visibleCount === 0 && items.length > 0) {
 
-        if (modal) {
+            noResults.style.display = "block";
 
-            modal.style.display = "none";
+        } else {
 
-            document.body.style.overflow = "auto";
+            noResults.style.display = "none";
 
         }
-
-    };
-
-
-    /* =================================================
-       CLICK OUTSIDE MODAL
-    ================================================= */
-
-    if (modal) {
-
-        modal.addEventListener(
-            "click",
-            function (event) {
-
-                if (event.target === modal) {
-
-                    closeForm();
-
-                }
-
-            }
-        );
 
     }
 
+}
 
-    /* =================================================
-       ESC KEY CLOSE MODAL
-    ================================================= */
 
-    document.addEventListener(
-        "keydown",
-        function (event) {
+// =========================================================
+// DELETE CONFIRMATION
+// =========================================================
 
-            if (event.key === "Escape") {
+function confirmDelete() {
 
-                closeForm();
-
-            }
-
-        }
+    return confirm(
+        "Are you sure you want to delete this subscription?"
     );
 
-
-    /* =================================================
-       SEARCH + FILTER
-    ================================================= */
-
-    window.filterSubscriptions = function () {
-
-        const searchValue =
-            searchInput.value
-            .toLowerCase()
-            .trim();
+}
 
 
-        const selectedCategory =
-            categoryFilter.value;
+// =========================================================
+// NOTIFICATIONS
+// =========================================================
+
+async function loadNotifications() {
+
+    try {
+
+        const response =
+            await fetch("/notifications");
+
+        const data =
+            await response.json();
 
 
-        const selectedStatus =
-            statusFilter.value;
+        const count =
+            document.getElementById("notificationCount");
+
+        const content =
+            document.getElementById("notificationContent");
 
 
-        const items =
-            document.querySelectorAll(
-                ".subscription-item"
-            );
+        count.textContent = data.length;
 
 
-        const noResults =
-            document.getElementById(
-                "noResults"
-            );
+        if (data.length === 0) {
+
+            content.innerHTML =
+                "<p>No new notifications.</p>";
+
+            return;
+
+        }
 
 
-        let visibleCount = 0;
+        content.innerHTML = "";
 
 
-        items.forEach(function (item) {
+        data.forEach(function(notification) {
 
-            const name =
-                item.dataset.name;
-
-            const category =
-                item.dataset.category;
-
-            const status =
-                item.dataset.status;
+            const div =
+                document.createElement("div");
 
 
-            const matchesSearch =
-                name.includes(searchValue);
+            div.className =
+                "notification-item " +
+                notification.type;
 
 
-            const matchesCategory =
-                selectedCategory === "all" ||
-                category === selectedCategory;
+            div.innerHTML = `
+                <strong>${notification.name}</strong>
+                <p>${notification.message}</p>
+            `;
 
 
-            const matchesStatus =
-                selectedStatus === "all" ||
-                status === selectedStatus;
-
-
-            if (
-                matchesSearch &&
-                matchesCategory &&
-                matchesStatus
-            ) {
-
-                item.style.display = "grid";
-
-                visibleCount++;
-
-            } else {
-
-                item.style.display = "none";
-
-            }
+            content.appendChild(div);
 
         });
 
-
-        if (noResults) {
-
-            if (visibleCount === 0) {
-
-                noResults.style.display = "block";
-
-            } else {
-
-                noResults.style.display = "none";
-
-            }
-
-        }
-
-    };
-
-
-    /* =================================================
-       BROWSER NOTIFICATIONS
-    ================================================= */
-
-    window.enableNotifications = function () {
-
-        if (!("Notification" in window)) {
-
-            alert(
-                "Your browser does not support notifications."
-            );
-
-            return;
-
-        }
-
-
-        Notification.requestPermission()
-            .then(function (permission) {
-
-                if (permission === "granted") {
-
-                    new Notification(
-                        "SubTrack Notifications Enabled 🔔",
-                        {
-                            body:
-                                "You will receive reminders about subscription expiries."
-                        }
-                    );
-
-                }
-
-                else if (permission === "denied") {
-
-                    alert(
-                        "Notifications are blocked. Please allow notifications in your browser settings."
-                    );
-
-                }
-
-            });
-
-    };
-
-
-    /* =================================================
-       EXPIRY NOTIFICATION CHECK
-    ================================================= */
-
-    function checkExpiryNotifications() {
-
-        if (!("Notification" in window)) {
-
-            return;
-
-        }
-
-
-        if (Notification.permission !== "granted") {
-
-            return;
-
-        }
-
-
-        const warningItems =
-            document.querySelectorAll(
-                ".warning-status"
-            );
-
-
-        if (warningItems.length > 0) {
-
-            new Notification(
-                "SubTrack Expiry Reminder ⏳",
-                {
-                    body:
-                        "You have " +
-                        warningItems.length +
-                        " subscription(s) expiring within 7 days."
-                }
-            );
-
-        }
-
     }
 
+    catch (error) {
 
-    /* =================================================
-       SET TODAY AS DEFAULT START DATE
-    ================================================= */
-
-    const startDate =
-        document.getElementById(
-            "start_date"
-        );
-
-
-    if (startDate) {
-
-        const today =
-            new Date()
-            .toISOString()
-            .split("T")[0];
-
-        startDate.value = today;
-
-    }
-
-
-    /* =================================================
-       EXPIRY DATE VALIDATION
-    ================================================= */
-
-    const subscriptionForm =
-        document.querySelector(
-            "#subscriptionModal form"
-        );
-
-
-    if (subscriptionForm) {
-
-        subscriptionForm.addEventListener(
-            "submit",
-            function (event) {
-
-                const startDate =
-                    document.getElementById(
-                        "start_date"
-                    ).value;
-
-
-                const expiryDate =
-                    document.getElementById(
-                        "expiry_date"
-                    ).value;
-
-
-                if (
-                    expiryDate &&
-                    startDate &&
-                    expiryDate < startDate
-                ) {
-
-                    event.preventDefault();
-
-                    alert(
-                        "Expiry date cannot be before the start date."
-                    );
-
-                }
-
-            }
+        console.error(
+            "Notification error:",
+            error
         );
 
     }
 
-
-    /* =================================================
-       INITIAL FILTER
-    ================================================= */
-
-    filterSubscriptions();
+}
 
 
-    /* =================================================
-       CHECK NOTIFICATIONS
-    ================================================= */
+// =========================================================
+// SHOW NOTIFICATIONS
+// =========================================================
 
-    setTimeout(
-        checkExpiryNotifications,
-        1500
-    );
+function showNotifications() {
 
-});
+    const panel =
+        document.getElementById("notificationPanel");
+
+
+    if (panel.style.display === "block") {
+
+        closeNotifications();
+
+    } else {
+
+        panel.style.display = "block";
+
+        loadNotifications();
+
+    }
+
+}
+
+
+function closeNotifications() {
+
+    const panel =
+        document.getElementById("notificationPanel");
+
+
+    if (panel) {
+
+        panel.style.display = "none";
+
+    }
+
+}
+
+
+// =========================================================
+// PAGE LOAD
+// =========================================================
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function() {
+
+        loadNotifications();
+
+    }
+);
